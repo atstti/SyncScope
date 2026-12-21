@@ -49,7 +49,7 @@
 </section>
 <section class="settings card">
 <div class="row"><h2><i data-i="sliders"></i>入力設定</h2><button id="refresh" title="デバイスを再読み込み" aria-label="デバイスを再読み込み"><i data-i="refresh"></i></button></div>
-<div class="tabs"><button id="camTab" aria-pressed="true"><i data-i="cam"></i>キャプチャー</button><button id="fileTab" aria-pressed="false"><i data-i="file"></i>動画ファイル</button></div>
+<div class="tabs"><button id="camTab" aria-pressed="true"><i data-i="cam"></i>キャプチャー</button><button id="fileTab" aria-pressed="false"><i data-i="file"></i>動画ファイル</button><button id="webTab" aria-pressed="false"><i data-i="link"></i>URL</button></div>
 <div id="camArea">
 <label for="cam">映像入力</label>
 <div class="select"><i data-i="cam"></i><select id="cam"><option value="">映像デバイスを選択</option></select><i data-i="down"></i></div>
@@ -70,6 +70,16 @@
 <div id="fileArea" hidden>
 <input type="file" id="file" accept="video/*,.mov,.mkv,.webm,.mp4" hidden>
 <button id="drop"><i data-i="upload"></i><b id="filename">動画を選択またはドロップ</b><small>MP4 / MOV / WebM / MKV</small></button>
+</div>
+<div id="webArea" hidden>
+  <label for="webUrl">YouTube・動画ページの URL</label>
+  <input id="webUrl" type="url" placeholder="https://youtu.be/…" autocomplete="off" spellcheck="false" aria-describedby="webSteps">
+  <button id="openWeb"><i data-i="external"></i>新しいタブで開く</button>
+  <ol id="webSteps">
+    <li>同期テスト動画を音声あり・等速で再生します。開いているタブも使えます。</li>
+    <li>ここに戻り、下のボタンから動画のタブを選び、<b>「タブの音声も共有」</b>をオンにします。</li>
+  </ol>
+  <p>対応する目盛りとビープ音が必要です。録画はしません。</p>
 </div>
 <div class="pair">
 <div><label for="seconds">測定時間</label><div class="select"><i data-i="timer"></i><select id="seconds"><option value="5">5 秒</option><option value="10" selected>10 秒</option><option value="20">20 秒</option><option value="30">30 秒</option></select><i data-i="down"></i></div></div>
@@ -103,7 +113,7 @@
   </details>
 </div>
 </section>
-<footer><span><i data-i="lock"></i>映像と音声はこの端末内で処理されます</span><span>SyncScope 1.5　·　59.94 fps 対応</span></footer>
+<footer><span><i data-i="lock"></i>映像と音声はこの端末内で処理されます</span><span>SyncScope 1.6　·　59.94 fps 対応</span></footer>
 </main>
 <dialog id="guide">
 <div class="row"><h2>使い方</h2><button class="close" aria-label="閉じる"><i data-i="close"></i></button></div>
@@ -111,6 +121,11 @@
 <ol><li>送出側で同梱の SyncScope-0ms.mp4 または PhotoJoseph の 59.94 fps 同期テストを全画面再生します。下部の目盛り全体が映るようにしてください。</li>
 <li>「映像入力」「音声入力」を開き、カメラとマイクのアクセスを許可します。両方とも測りたい機器の入力を選びます。</li>
 <li>「測定を開始」を押し、このタブを表示したまま待ちます。ライブ入力を録画・録音することはありません。音声を聴きたいときはプレビュー下の「音声モニター」をオンにします。</li></ol>
+<h3>YouTube などの動画ページで測る</h3>
+<ol><li>PC 版 Chrome で「URL」を選び、動画ページの URL を貼り付けて「新しいタブで開く」を押します。再生中のタブがあれば、この操作は省略できます。</li>
+<li>広告が終わったら同期テストを音声あり・等速で再生してください。目盛り全体が映るようにプレーヤーを大きくし、字幕や操作バーを隠します。</li>
+<li>SyncScope に戻り「タブを共有して測定」を押します。「Chrome タブ」で再生中のタブを選んで「タブの音声も共有」をオンにし、共有します。測定中は SyncScope を表示してください。</li></ol>
+<p>解析するのは共有したタブです。入力した URL と選択したタブの一致は確認できません。共有は測定終了時に解除します。再生と共有の遅延も測定値に含まれます。一般の会話や音楽、共有が制限された動画は測定できません。</p>
 <h3>Mac で機器を替えるとき</h3>
 <p>最新版の Google Chrome を推奨します。macOS の「システム設定」→「プライバシーとセキュリティ」で、ブラウザにカメラとマイクを許可してください。映像入力を選ぶと、ブラウザが同じ機器として認識した音声候補が1つなら自動で選びます。USB機器の音を測るときは、内蔵マイクが選ばれていないか確認してください。</p>
 <p>まず「自動」で測定してください。映像が途切れる場合は 720p などに変更できます。取得設定は上限です。結果に表示される取得形式を確認してください。「フレーム換算」は表示用です。</p>

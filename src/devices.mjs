@@ -51,6 +51,7 @@ export function compare(a,b){
   if(a.boundary||b.boundary||Math.abs(delta)>500)
     return {reason:'周期の取り違えが起きる範囲です。比較を保留しました。'};
   const notes=[];
+  if(!!a.web!==!!b.web)notes.push('タブ共有と機器入力では取得経路が異なります。');
   if(a.live && a.input?.format!==b.input?.format)notes.push('取得形式が異なります。');
   if(a.approx||b.approx)notes.push('受信時刻による概算を含みます。');
   if(a.estimated||b.estimated)notes.push('マーカー位置からの推定を含みます。');

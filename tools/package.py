@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 root = Path(__file__).resolve().parents[1]
 out = root / 'dist'
 out.mkdir(exist_ok=True)
-name = 'SyncScope-1.5'
+name = 'SyncScope-1.6'
 target = out / (name+'-Mac.zip')
 with ZipFile(target, 'w', ZIP_DEFLATED, compresslevel=9) as archive:
     archive.writestr(name+'/SyncScope.html', (root / 'docs/index.html').read_bytes())

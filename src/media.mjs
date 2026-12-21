@@ -9,13 +9,15 @@ export class Session {
     this.update=update;
     this.signal=signal;
   }
-  frame(source,time) {
-    this.ctx.drawImage(source,0,0,480,270);
+  frame(source,time,box) {
+    if(box)this.ctx.drawImage(source,...box,0,0,480,270);
+    else this.ctx.drawImage(source,0,0,480,270);
     this.times.push(time);
     const image=this.ctx.getImageData(0,0,480,270);
     const p=marker(image.data);
     if(p?.zero) this.zero=image;
     this.frames.push({k:null,...p,time});
+    return !!p;
   }
   audio(data,rate,t,c) {
     (this.channels[c]??=new Beeps()).push(data,rate,t);
@@ -81,7 +83,7 @@ export class Session {
       this.signal.removeEventListener('abort',cleanup);cleanup();
     }
   }
-  async live(stream,duration) {
+  async live(stream,duration,region,onPattern) {
     if(!window.MediaStreamTrackProcessor || !HTMLVideoElement.prototype.requestVideoFrameCallback)
       throw Error('ライブ測定には PC 版の最新の Chrome または Edge をお使いください。');
     const v=document.createElement('video');
@@ -95,11 +97,18 @@ export class Session {
     try {
       await v.play();
       this.signal.throwIfAborted();
-      const start=performance.now();
+      const connected=performance.now();
+      let start=region?null:connected;
       await new Promise((resolve,reject)=>{
         function tick(){
           if(stopped) return reject(Error('中止しました'));
-          if(stream.getTracks().some(t=>t.readyState==='ended')) return reject(Error('機器との接続が切れました。'));
+          if(stream.getTracks().some(t=>t.readyState==='ended')) return reject(Error(region?'タブの共有が終了しました。':'機器との接続が切れました。'));
+          if(start===null){
+            session.update(0,session.meter());
+            if(performance.now()-connected>12000)
+              reject(Error('同期テストの目盛りが見つかりません。広告が終わり、動画全体が大きく映った状態で再度共有してください。'));
+            return;
+          }
           const f=(performance.now()-start)/(duration*1000);
           session.update(f,session.meter());
           if(f>=1) resolve();
@@ -119,7 +128,11 @@ export class Session {
               if(Math.abs(media-m.mediaTime*1000)>1) return;
               const arrival=Number.isFinite(m.presentationTime)?m.presentationTime:now;
               videoOffsets.push({offset:(valid?m.captureTime:arrival)-media,valid});
-              this.frame(snapshot,media);
+              const box=region?.region(snapshot,media);
+              if(region && !box)return;
+              const detected=this.frame(snapshot,media,box);
+              region?.observe(detected);
+              if(detected && start===null){start=now;onPattern?.()}
               if(this.frames.at(-1)?.time===media && valid)
                 this.frames.at(-1).capture=m.captureTime;
             } finally {
@@ -153,6 +166,8 @@ export class Session {
       const sameClock=audioLag>=-20 && audioLag<250;
       const aOrigin=sameClock?0:Math.min(...audioOffsets);
       this.approx=!valid.length || !sameClock;
+      if(region && !this.channels.some(b=>b.events.length>=2))
+        throw Error('ビープ音を検出できません。再生タブのミュートを解除し、音量とテスト信号を確認してください。');
       // Use each frame's own capture time where available. Only translate
       // a media timestamp when a browser omitted the capture timestamp.
       for(const f of this.frames) f.time=(f.capture??(f.time+vOrigin))-aOrigin;

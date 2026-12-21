@@ -1,3 +1,4 @@
+import {playbackURL,shareTab,shareError,TabRegion} from './web.mjs';
 import {pairedAudio,videoInput,describeInput,compare} from './devices.mjs';
 import { AudioMonitor, audioInput } from './monitor.mjs';
 import { Session } from './media.mjs';
@@ -5,6 +6,8 @@ import { evaluate } from './reference.mjs';
 import { STEP } from './analyze.mjs';
 const $=s=>document.querySelector(s);
 const icons={
+ link:'<path d="m10 14 4-4m-6 0-3 3a4.24 4.24 0 0 0 6 6l3-3m2-2 3-3a4.24 4.24 0 0 0-6-6l-3 3"/>',
+ external:'<path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/>',
  phones:'<path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14q0-2 2-2h2v9H5q-2 0-2-2Zm18 0q0-2-2-2h-2v9h2q2 0 2-2Z"/>',
  demo:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5-3.5Z"/>',
  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2A3 3 0 0 0 12 14m0 2.7h.01"/>',
@@ -87,13 +90,27 @@ function switchMode(next){
   monitor.stop();
   reset();mode=next;
   $('#listenBar').hidden=mode!=='cam';
-  for(const m of ['cam','file']){
+  text('#start span',startLabel());
+  for(const m of ['cam','file','web']){
     $('#'+m+'Tab').setAttribute('aria-pressed',next===m);
     $('#'+m+'Area').hidden=next!==m;
   }
   $('#refresh').hidden=$('#deviceOptions').hidden=mode!=='cam';
   if(mode==='cam'&&!supported)notify(unsupported);
 }
+function startLabel(){return mode==='web'?'タブを共有して測定':'測定を開始'}
+const urlInput=$('#webUrl');
+$('#webTab').onclick=()=>switchMode('web');
+$('#openWeb').onclick=()=>{
+  if(running)return;
+  try{
+    const url=playbackURL(urlInput.value);
+    reset();
+    window.open(url,'_blank','noopener,noreferrer');
+  }catch(e){notify(e.message);urlInput.focus()}
+};
+urlInput.onkeydown=e=>{if(e.key==='Enter')$('#openWeb').click()};
+urlInput.oninput=()=>{if(!running)reset()};
 $('#camTab').onclick=()=>switchMode('cam');
 $('#fileTab').onclick=()=>switchMode('file');
 function useFile(f){
@@ -228,7 +245,8 @@ function showResult(r){
   else if(near)advice='音の開始と動画の「0」の差は、入力映像の半フレーム未満です。';
   else advice='ビープ音は動画の「0」より '+abs.toFixed(1)+' ms '+(d<0?'早く':'遅く')+'始まっています。';
   $('#summary').classList.toggle('warn',unstable||boundary);
-  if(r.live)advice+=' 入力機器やブラウザの遅延も含みます。';
+  if(r.web)advice+=' 再生とタブ共有の遅延も含みます。';
+  else if(r.live)advice+=' 入力機器やブラウザの遅延も含みます。';
   text('#adjust',(r.demo?'デモ結果　':'')+advice);
   const notes=[r.pairs.length+' 回の中央値','中央値からの最大差 '+r.spread.toFixed(1)+' ms','入力間隔 約 '+r.step.toFixed(1)+' ms'];
   if(r.observed.length>2) notes.push('序盤から終盤の変化 '+signed(r.change)+' ms');
@@ -261,33 +279,42 @@ function showLevel(level){
   text('#db',db<-60?'−∞ dB':Math.round(db)+' dB');
 }
 function lock(on){
-  document.querySelectorAll('.settings select,.settings button:not(#start),#demo').forEach(el=>el.disabled=on);
+  document.querySelectorAll('.settings select,.settings button:not(#start),#webUrl,#demo').forEach(el=>el.disabled=on);
   start.classList.toggle('stop',on);
   $('#start i').innerHTML=svg(on?'stop':'play');
   $('.progress').hidden=!on;
   update(0,0);
-  if(!on)text('#start span','測定を開始');
+  if(!on)text('#start span',startLabel());
 }
 async function run(demo=false){
   if(running){running.abort();monitor.stop();stopTracks(liveStream);return}
   if(requesting)return;
-  const live=mode==='cam'&&!demo;
+  const web=mode==='web'&&!demo;
+  const live=(mode==='cam'||web)&&!demo;
   if(!live)monitor.stop();
   if(live&&!supported)return notify(unsupported);
-  if(live&&missingSelection())return;
+  if(live&&!web&&missingSelection())return;
   if(!demo&&!live&&!selected)return files.click();
   reset();
   const duration=Number($('#seconds').value);
   running=new AbortController();
   const signal=running.signal;
   lock(true);
-  $('#listenBar').hidden=!live;
+  $('#listenBar').hidden=!live||web;
   listen.disabled=true;
   const session=new Session($('#preview'),update,signal);
   let input;
-  const name=demo?'デモ信号':live?cam.selectedOptions[0].text+' / '+mic.selectedOptions[0].text:selected.name;
+  const name=demo?'デモ信号':web?'共有タブ':live?cam.selectedOptions[0].text+' / '+mic.selectedOptions[0].text:selected.name;
   try{
-    if(live){
+    if(web){
+      status('タブを選択中');
+      liveStream=await shareTab(navigator.mediaDevices,signal);
+      signal.throwIfAborted();
+      input=describeInput(liveStream,'tab');
+      // Track labels can include page titles. Keep these out of history and CSV.
+      input.video='共有タブ';input.audio='タブ音声';
+      text('#info',input.resolution);
+    }else if(live){
       status('接続中');
       // Always request both tracks together, even after listening first.
       // A standalone preview input must never supply the measurement clock.
@@ -306,11 +333,14 @@ async function run(demo=false){
     }
     $('#test').style.display='none';$('#idle').hidden=true;
     session.ctx.clearRect(0,0,480,270);$('#preview').hidden=false;$('#liveTag').hidden=false;
-    text('#liveTag',demo?'DEMO　音声 +83 ms':live?'● LIVE':'ファイル解析');
-    status(demo?'デモ実行中':live?'測定中':'解析中');
-    const r=demo?await simulate(session):live?await session.live(liveStream,duration):await session.file(selected,duration);
+    text('#liveTag',demo?'DEMO　音声 +83 ms':web?'目盛りを探しています':live?'● LIVE':'ファイル解析');
+    status(demo?'デモ実行中':web?'目盛りを検索中':live?'測定中':'解析中');
+    const r=demo?await simulate(session):live?
+      await session.live(liveStream,duration,web?new TabRegion():null,()=>{
+        status('測定中');text('#liveTag','● 共有タブ');
+      }):await session.file(selected,duration);
     signal.throwIfAborted();
-    result={...r,...evaluate(r),live,demo,name,input,date:new Date().toLocaleTimeString('ja-JP'),fps:fps()};
+    result={...r,...evaluate(r),live,web,demo,name,input,date:new Date().toLocaleTimeString('ja-JP'),fps:fps()};
     records.unshift(result);text('#count',records.length);$('#count').hidden=false;
     showResult(result);
     text('#liveTag',demo?'DEMO　模擬信号':session.zero?'検出した「0」の映像':'測定終了');
@@ -319,7 +349,7 @@ async function run(demo=false){
       $('.results').scrollIntoView({block:'nearest',behavior:'smooth'});
   }catch(e){
     reset();
-    if(!signal.aborted){notify(explain(e));console.warn(e);$('#notice').scrollIntoView({block:'nearest'})}
+    if(!signal.aborted){notify(web?shareError(e):explain(e));if(!web)console.warn(e);$('#notice').scrollIntoView({block:'nearest'})}
   }finally{
     monitor.stop();
     stopTracks(liveStream);liveStream=null;running=null;lock(false);
@@ -382,7 +412,7 @@ $('#history').onclick=()=>{
 };
 $('#save').onclick=()=>{
   const rows=[['測定時刻','入力','換算fps','中央値(ms)','フレーム','検出番号','映像時刻(ms)','音声時刻(ms)','差(ms)','映像時刻の推定','受信時刻による概算','音の開始時の目盛り','集計対象','要再測定','測定方式','映像入力','音声入力','取得設定','取得解像度','取得fps','音声Hz','音声ch数','映像時刻の取得方法','音声時刻の取得方法']];
-  for(const r of records)r.observed.forEach((p,i)=>rows.push([r.date,r.name,r.fps,r.diff.toFixed(2),(r.diff*r.fps/1000).toFixed(2),i+1,p.time.toFixed(2),p.audio.toFixed(2),p.diff.toFixed(2),p.estimated,r.approx,p.mark??'読取不可',r.pairs.includes(p),r.unstable,r.live?'ライブ':r.demo?'デモ':'ファイル',r.input?.video??'',r.input?.audio??'',r.input?.mode??'',r.input?.resolution??'',r.input?.fps??'',r.input?.sampleRate??'',r.input?.channels??'',r.videoClock??'',r.audioClock??'']));
+  for(const r of records)r.observed.forEach((p,i)=>rows.push([r.date,r.name,r.fps,r.diff.toFixed(2),(r.diff*r.fps/1000).toFixed(2),i+1,p.time.toFixed(2),p.audio.toFixed(2),p.diff.toFixed(2),p.estimated,r.approx,p.mark??'読取不可',r.pairs.includes(p),r.unstable,r.web?'タブ共有':r.live?'ライブ':r.demo?'デモ':'ファイル',r.input?.video??'',r.input?.audio??'',r.input?.mode??'',r.input?.resolution??'',r.input?.fps??'',r.input?.sampleRate??'',r.input?.channels??'',r.videoClock??'',r.audioClock??'']));
   const csv=rows.map(row=>row.map((v,i)=>{
     const s=[1,15,16].includes(i)&&/^[\s=+@-]/.test(v)?"'"+v:String(v);
     return '"'+s.replaceAll('"','""')+'"';

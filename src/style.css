@@ -215,3 +215,14 @@ h2{font-size:15px;gap:6px}
 #entries article:first-child{padding-top:0}
 #log[open]{scrollbar-gutter:stable}
 @media(max-width:550px){#log{padding:16px}#comparePanel{padding:10px}#info{font-size:10px}#history{padding-inline:6px}}
+.tabs button{white-space:nowrap;flex:1 1 auto;gap:4px;font-size:12px}
+.tabs i svg{width:16px;height:16px}
+#webUrl{width:100%;border:1px solid #d7dfea;border-radius:9px;padding:11px 12px;font:inherit;color:inherit}
+#webUrl:focus{outline:2px solid #7197ff}
+#openWeb{width:100%;margin-top:8px;color:var(--blue);background:#eff4ff;padding:10px}
+#openWeb:hover{background:#e1ebff}
+#webSteps{padding-left:1.55em;margin:12px 0 6px;line-height:1.65;font-size:13px;color:#40577a}
+#webSteps li+li{margin-top:5px}
+#webSteps li::marker{color:var(--blue);font-weight:700}
+#webArea p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:420px),(min-width:831px) and (max-width:1110px){.tabs i{display:none}}
