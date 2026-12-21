@@ -1,0 +1,20 @@
+{
+  "name": "syncscope",
+  "version": "1.5.0",
+  "private": true,
+  "description": "映像と音声の同期をライブ入力で測定するブラウザアプリ",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@hevcjs/core": "1.9.3",
+    "mediabunny": "1.66.8"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

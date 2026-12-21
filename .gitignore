@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+*.log
+__pycache__/
+.DS_Store
+.env
+.env.*
+*.csv
+*.mov
+*.mp4
+!samples/SyncScope-0ms.mp4
+!samples/SyncScope-100ms.mp4
+*.zip
