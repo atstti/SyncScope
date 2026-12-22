@@ -226,3 +226,16 @@ h2{font-size:15px;gap:6px}
 #webSteps li::marker{color:var(--blue);font-weight:700}
 #webArea p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:420px),(min-width:831px) and (max-width:1110px){.tabs i{display:none}}
+#openCheck{margin-top:10px;width:100%;border:1px solid #cbdafb;color:#2253c9;font-size:13px}
+#checkResult{margin-top:14px;padding:14px 16px;border-radius:10px;background:#eef5ff;line-height:1.65;color:#263e67;font-size:14px}
+#checkStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;background:#fff;border-radius:8px;padding:10px 0;margin-top:10px;font-size:13px}
+#checkStats>div+div{border-left:1px solid #dce5f5}
+#checkStats b{display:block;font:700 18px/1.6 Arial,sans-serif}
+#checkDelta{color:#2359d7}
+#checkHint{margin-top:6px;font-size:13px}
+@media(max-width:550px){
+  #checkStats{display:block;text-align:left;padding:6px 12px}
+  #checkStats>div{display:flex;align-items:center;justify-content:space-between}
+  #checkStats>div+div{border:0;border-top:1px solid #edf2fa}
+  #checkStats b{font-size:15px;padding:4px 0}
+}

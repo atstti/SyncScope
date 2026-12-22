@@ -1,6 +1,6 @@
 {
   "name": "syncscope",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "description": "映像と音声の同期をライブ入力で測定するブラウザアプリ",
   "scripts": {

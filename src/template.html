@@ -80,6 +80,7 @@
     <li>ここに戻り、下のボタンから動画のタブを選び、<b>「タブの音声も共有」</b>をオンにします。</li>
   </ol>
   <p>対応する目盛りとビープ音が必要です。録画はしません。</p>
+  <button id="openCheck"><i data-i="external"></i>0 ms 確認用動画を開く</button>
 </div>
 <div class="pair">
 <div><label for="seconds">測定時間</label><div class="select"><i data-i="timer"></i><select id="seconds"><option value="5">5 秒</option><option value="10" selected>10 秒</option><option value="20">20 秒</option><option value="30">30 秒</option></select><i data-i="down"></i></div></div>
@@ -105,6 +106,15 @@
   <div id="adjust"></div>
   <div id="detail"></div>
   <div id="inputDetail" hidden></div>
+  <div id="checkResult" hidden>
+    <b>タブ共有の比較</b>
+    <div id="checkStats" hidden>
+      <div>確認用（0 ms）<b id="checkA"></b></div>
+      <div>測定対象のタブ<b id="checkB"></b></div>
+      <div>測定対象 − 確認用<b id="checkDelta"></b></div>
+    </div>
+    <div id="checkHint"></div>
+  </div>
   <div id="marks"><b>音が鳴ったときの目盛り</b><div id="markCounts"></div></div>
   <details id="readings"><summary>検出ごとの時刻とズレ</summary>
     <div class="scroll"><table><thead><tr><th>検出</th><th>映像 (ms)</th><th>音声 (ms)</th><th>実測差 (ms)</th><th>音の開始時の目盛り</th></tr></thead>
@@ -113,7 +123,7 @@
   </details>
 </div>
 </section>
-<footer><span><i data-i="lock"></i>映像と音声はこの端末内で処理されます</span><span>SyncScope 1.6　·　59.94 fps 対応</span></footer>
+<footer><span><i data-i="lock"></i>映像と音声はこの端末内で処理されます</span><span>SyncScope 1.7　·　59.94 fps 対応</span></footer>
 </main>
 <dialog id="guide">
 <div class="row"><h2>使い方</h2><button class="close" aria-label="閉じる"><i data-i="close"></i></button></div>
@@ -126,6 +136,9 @@
 <li>広告が終わったら同期テストを音声あり・等速で再生してください。目盛り全体が映るようにプレーヤーを大きくし、字幕や操作バーを隠します。</li>
 <li>SyncScope に戻り「タブを共有して測定」を押します。「Chrome タブ」で再生中のタブを選んで「タブの音声も共有」をオンにし、共有します。測定中は SyncScope を表示してください。</li></ol>
 <p>解析するのは共有したタブです。入力した URL と選択したタブの一致は確認できません。共有は測定終了時に解除します。再生と共有の遅延も測定値に含まれます。一般の会話や音楽、共有が制限された動画は測定できません。</p>
+<h3>タブ共有でズレが出るとき</h3>
+<p>「0 ms 確認用動画を開く」で「音声ありで再生」を押し、SyncScope に戻って「0 ms 確認用」のタブを音声付きで共有します。測定後は確認用タブを閉じ、同じ音声出力・測定時間で配信タブを測ります。順番は逆でも構いません。自動比較には最新版 Chrome の通常ウィンドウで Web 版を使い、10分以内に両方を測ってください。</p>
+<p>確認用も同じ方向に同程度ずれる場合、再生やタブ共有でもその差が生じています。比較欄は測定対象のタブから確認用の値を引いた参考値です。プレーヤーや配信経路の違いも含むため、配信側の補正量には使えません。表示される実測値は動画の「0」が基準です。</p>
 <h3>Mac で機器を替えるとき</h3>
 <p>最新版の Google Chrome を推奨します。macOS の「システム設定」→「プライバシーとセキュリティ」で、ブラウザにカメラとマイクを許可してください。映像入力を選ぶと、ブラウザが同じ機器として認識した音声候補が1つなら自動で選びます。USB機器の音を測るときは、内蔵マイクが選ばれていないか確認してください。</p>
 <p>まず「自動」で測定してください。映像が途切れる場合は 720p などに変更できます。取得設定は上限です。結果に表示される取得形式を確認してください。「フレーム換算」は表示用です。</p>

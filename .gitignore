@@ -12,3 +12,4 @@ __pycache__/
 !samples/SyncScope-0ms.mp4
 !samples/SyncScope-100ms.mp4
 *.zip
+!docs/check.mp4

@@ -1,3 +1,4 @@
+import {isCheckTab,checkPair} from './tabcheck.mjs';
 import {playbackURL,shareTab,shareError,TabRegion} from './web.mjs';
 import {pairedAudio,videoInput,describeInput,compare} from './devices.mjs';
 import { AudioMonitor, audioInput } from './monitor.mjs';
@@ -100,6 +101,9 @@ function switchMode(next){
 }
 function startLabel(){return mode==='web'?'タブを共有して測定':'測定を開始'}
 const urlInput=$('#webUrl');
+$('#openCheck').onclick=()=>{
+  if(!running)window.open(location.protocol==='file:'?'https://atstti.github.io/SyncScope/check.html':'./check.html','_blank','noopener,noreferrer');
+};
 $('#webTab').onclick=()=>switchMode('web');
 $('#openWeb').onclick=()=>{
   if(running)return;
@@ -226,6 +230,24 @@ function showMarks(r){
     return cell;
   }));
 }
+function showTabCheck(r){
+  $('#checkResult').hidden=!r.web;
+  if(!r.web)return;
+  const pair=checkPair(r,records);
+  $('#checkStats').hidden=!pair;
+  if(!pair){
+    text('#checkHint',r.check
+      ?'確認用タブを閉じ、同じ音声出力で配信タブを測定すると、ここに両方の実測値と差が出ます。'
+      :'「0 ms 確認用動画を開く」で再生し、同じ方法で確認用タブを測定すると、再生・共有時のズレと比較できます。自動識別には Chrome の通常ウィンドウで Web 版をお使いください。識別できない場合は「履歴・比較」で測定時刻から選択できます。');
+    return;
+  }
+  const {a,b,delta,reason}=pair;
+  text('#checkA',signed(a.diff)+' ms');
+  text('#checkB',signed(b.diff)+' ms');
+  text('#checkDelta',reason?'比較保留':signed(delta)+' ms');
+  text('#checkHint','確認用 '+a.date+' ／ 測定対象 '+b.date+'　'+(reason||
+    '再生環境の影響も含む参考差です。配信側の補正量はこの値だけでは決められません。'));
+}
 function showResult(r){
   const {diff:d,near,unstable,boundary}=r;
   const abs=Math.abs(d);
@@ -255,6 +277,7 @@ function showResult(r){
   text('#detail',notes.join('　·　'));
   $('#inputDetail').hidden=!r.live;
   if(r.live)text('#inputDetail',r.name+'　／　'+r.input.format);
+  showTabCheck(r);
   showMarks(r);
   const first=r.observed[0].time;
   $('#events').replaceChildren(...r.observed.map((p,i)=>{
@@ -304,12 +327,15 @@ async function run(demo=false){
   listen.disabled=true;
   const session=new Session($('#preview'),update,signal);
   let input;
-  const name=demo?'デモ信号':web?'共有タブ':live?cam.selectedOptions[0].text+' / '+mic.selectedOptions[0].text:selected.name;
+  let check=false;
+  let name=demo?'デモ信号':web?'共有タブ':live?cam.selectedOptions[0].text+' / '+mic.selectedOptions[0].text:selected.name;
   try{
     if(web){
       status('タブを選択中');
       liveStream=await shareTab(navigator.mediaDevices,signal);
       signal.throwIfAborted();
+      check=isCheckTab(liveStream.getVideoTracks()[0],location.origin);
+      if(check)name='0 ms 確認用タブ';
       input=describeInput(liveStream,'tab');
       // Track labels can include page titles. Keep these out of history and CSV.
       input.video='共有タブ';input.audio='タブ音声';
@@ -337,10 +363,12 @@ async function run(demo=false){
     status(demo?'デモ実行中':web?'目盛りを検索中':live?'測定中':'解析中');
     const r=demo?await simulate(session):live?
       await session.live(liveStream,duration,web?new TabRegion():null,()=>{
-        status('測定中');text('#liveTag','● 共有タブ');
+        status('測定中');text('#liveTag','● '+name);
       }):await session.file(selected,duration);
     signal.throwIfAborted();
-    result={...r,...evaluate(r),live,web,demo,name,input,date:new Date().toLocaleTimeString('ja-JP'),fps:fps()};
+    if(web && isCheckTab(liveStream.getVideoTracks()[0],location.origin)!==check)
+      throw Error('共有タブが変わったため、もう一度測定してください。');
+    result={...r,...evaluate(r),live,web,demo,name,input,check,when:Date.now(),date:new Date().toLocaleTimeString('ja-JP'),fps:fps()};
     records.unshift(result);text('#count',records.length);$('#count').hidden=false;
     showResult(result);
     text('#liveTag',demo?'DEMO　模擬信号':session.zero?'検出した「0」の映像':'測定終了');
