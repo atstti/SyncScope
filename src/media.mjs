@@ -1,9 +1,10 @@
+import {Trace,refineTone} from './waveform.mjs';
 import { hevcFrames } from './hevc.mjs';
 import { Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink } from 'mediabunny';
 import { Beeps, marker, measure, median, STEP } from './analyze.mjs';
 
 export class Session {
-  frames=[]; channels=[]; times=[]; approx=false;
+  trace=new Trace(); frames=[]; channels=[]; times=[]; approx=false;
   constructor(canvas,update,signal) {
     this.ctx=canvas.getContext('2d',{willReadFrequently:true});
     this.update=update;
@@ -16,11 +17,12 @@ export class Session {
     const image=this.ctx.getImageData(0,0,480,270);
     const p=marker(image.data);
     if(p?.zero) this.zero=image;
-    this.frames.push({k:null,...p,time});
+    this.frames.push({k:null,...p,time,thumb:p?this.trace.thumb(this.ctx.canvas):null});
     return !!p;
   }
   audio(data,rate,t,c) {
     (this.channels[c]??=new Beeps()).push(data,rate,t);
+    this.trace.audio(data,rate,t,c);
   }
   meter(){
     const level=Math.max(0,...this.channels.map(b=>b.peak));
@@ -32,7 +34,14 @@ export class Session {
     let error, best;
     for(const [channel,b] of (this.channels.length?this.channels:[new Beeps()]).entries()) {
       try {
-        const r=measure(this.frames,b.events);
+        const blocks=this.trace.tracks[channel]?.blocks||[];
+        const tones=b.events.map((t,i)=>refineTone(blocks,t,b.ends[i]));
+        const r=measure(this.frames,tones.map(t=>t.start));
+        for(const pair of r.observed){
+          const tone=tones.find(t=>t.start===pair.audio);
+          pair.audioEnd=tone.end;
+          pair.coarse=tone.coarse;
+        }
         if(!best || r.pairs.length>best.pairs.length) best={...r,channel};
       } catch(e){error=e}
     }

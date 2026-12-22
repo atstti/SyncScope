@@ -63,7 +63,7 @@ export function marker(data, w=480, h=270) {
 // A two-millisecond quadrature detector rejects noise, speech and constant tones.
 // Keep the original timestamps across packets, including gaps and edit offsets.
 export class Beeps {
-  events=[]; n=0; re=0; im=0; energy=0; burst=[]; peak=0;
+  events=[]; ends=[]; n=0; re=0; im=0; energy=0; burst=[]; peak=0;
   push(samples,sr,start) {
     const len=Math.round(sr/500);
     if(this.rate!==sr || Math.abs(start-this.end)>1.5) {
@@ -99,7 +99,10 @@ export class Beeps {
       const first=b.find(p=>p.a>=.23*max);
       if(b.filter(p=>p.a>=.23*max).length>=4) {
         const t=first.t+Math.max(0,1-first.a/max)*2;
-        if(!this.events.length || t-this.events.at(-1)>100) this.events.push(t);
+        if(!this.events.length || t-this.events.at(-1)>100){
+          this.events.push(t);
+          this.ends.push(b.at(-1).t+2);
+        }
       }
     }
     this.burst=[];

@@ -1,3 +1,4 @@
+import {initWaveform} from './waveform.mjs';
 import {isCheckTab,checkPair} from './tabcheck.mjs';
 import {playbackURL,shareTab,shareError,TabRegion} from './web.mjs';
 import {pairedAudio,videoInput,describeInput,compare} from './devices.mjs';
@@ -36,6 +37,7 @@ const icons={
 const svg=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 document.querySelectorAll('i[data-i]').forEach(i=>i.innerHTML=svg(i.dataset.i));
 const records=[];
+const waveform=initWaveform();
 let mode='cam', selected, running, requesting=false, result, liveStream;
 const cam=$('#cam'), mic=$('#mic'), files=$('#file'), start=$('#start');
 const text=(id,s)=>$(id).textContent=s;
@@ -79,6 +81,7 @@ function status(label){
   text('#status',label);$('#status').classList.toggle('active',!!running||!!result);
 }
 function reset(){
+  waveform.clear();
   result=null;status('待機中');notify();$('#valueType').hidden=true;
   text('#offset','--');text('#frames','--');text('#verdict','同期');
   $('#pin').style.left='50%';$('#range').style.width='0';
@@ -359,7 +362,7 @@ async function run(demo=false){
     }
     $('#test').style.display='none';$('#idle').hidden=true;
     session.ctx.clearRect(0,0,480,270);$('#preview').hidden=false;$('#liveTag').hidden=false;
-    text('#liveTag',demo?'DEMO　音声 +83 ms':web?'目盛りを探しています':live?'● LIVE':'ファイル解析');
+    text('#liveTag',demo?'DEMO　音声 +3 フレーム':web?'目盛りを探しています':live?'● LIVE':'ファイル解析');
     status(demo?'デモ実行中':web?'目盛りを検索中':live?'測定中':'解析中');
     const r=demo?await simulate(session):live?
       await session.live(liveStream,duration,web?new TabRegion():null,()=>{
@@ -371,9 +374,11 @@ async function run(demo=false){
     result={...r,...evaluate(r),live,web,demo,name,input,check,when:Date.now(),date:new Date().toLocaleTimeString('ja-JP'),fps:fps()};
     records.unshift(result);text('#count',records.length);$('#count').hidden=false;
     showResult(result);
+    waveform.show(result,session.trace.finish(session.frames,result.channel));
     text('#liveTag',demo?'DEMO　模擬信号':session.zero?'検出した「0」の映像':'測定終了');
     status(demo?'デモ':'測定完了');
-    if(!document.fullscreenElement && $('.results').getBoundingClientRect().bottom>innerHeight)
+    if(demo)$('#waveform').scrollIntoView({block:'center'});
+    else if(!document.fullscreenElement && $('.results').getBoundingClientRect().bottom>innerHeight)
       $('.results').scrollIntoView({block:'nearest',behavior:'smooth'});
   }catch(e){
     reset();
@@ -467,9 +472,10 @@ async function simulate(session){
     }
     session.frame(src,t);
     const wave=new Float32Array(801);
-    if(k===5)for(let i=0;i<wave.length;i++)wave[i]=.5*Math.cos(i*Math.PI/24);
+    if(k===3)for(let i=0;i<wave.length;i++)
+      wave[i]=.5*Math.sin(i*Math.PI/24)*Math.min(1,i/6,(800-i)/6);
     session.audio(wave,48000,t,0);
-    if(n%3===2){session.update(n/240,session.meter());await new Promise(r=>setTimeout(r,36))}
+    if(n%12===11){session.update(n/240,session.meter());await new Promise(r=>setTimeout(r,10))}
   }
   return session.result();
 }

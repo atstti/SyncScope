@@ -115,6 +115,29 @@
     </div>
     <div id="checkHint"></div>
   </div>
+  <section id="waveform" aria-label="映像と音声のタイムライン" hidden>
+    <div class="waveHeader">
+      <h3><i data-i="pulse"></i>映像と音声のタイムライン</h3>
+      <div class="wavePick">
+        <button id="wavePrev" aria-label="前の検出">‹</button>
+        <div class="select"><select id="waveSelect" aria-label="表示する検出"></select><i data-i="down"></i></div>
+        <button id="waveNext" aria-label="次の検出">›</button>
+      </div>
+    </div>
+    <div class="waveReadout">
+      <span id="waveDiff"></span>
+      <span id="waveKind"></span>
+    </div>
+    <canvas id="wavePlot" height="290" tabindex="0"></canvas>
+    <div class="waveTools">
+      <div class="waveKeys"><span id="waveLegend">映像 0</span><span>音声開始</span><span id="endLegend">音声終了</span></div>
+      <div class="waveControls">
+        <button id="waveFit">全体</button><button id="waveTone">ビープ全体</button><button id="waveFocus">音の開始を拡大</button>
+        <button id="waveLess" aria-label="縮小">−</button><span id="waveZoom">1×</span><button id="waveMore" aria-label="拡大">＋</button>
+      </div>
+    </div>
+    <div id="waveNote"></div>
+  </section>
   <div id="marks"><b>音が鳴ったときの目盛り</b><div id="markCounts"></div></div>
   <details id="readings"><summary>検出ごとの時刻とズレ</summary>
     <div class="scroll"><table><thead><tr><th>検出</th><th>映像 (ms)</th><th>音声 (ms)</th><th>実測差 (ms)</th><th>音の開始時の目盛り</th></tr></thead>
@@ -123,7 +146,7 @@
   </details>
 </div>
 </section>
-<footer><span><i data-i="lock"></i>映像と音声はこの端末内で処理されます</span><span>SyncScope 1.7　·　59.94 fps 対応</span></footer>
+<footer><span><i data-i="lock"></i>映像と音声はこの端末内で処理されます</span><span>SyncScope 1.8　·　59.94 fps 対応</span></footer>
 </main>
 <dialog id="guide">
 <div class="row"><h2>使い方</h2><button class="close" aria-label="閉じる"><i data-i="close"></i></button></div>
@@ -153,10 +176,14 @@
 <p>音の開始時刻を含むフレームの赤いスピーカー位置を読み取ります。目盛りは整数で、ミリ秒から換算した小数フレームとは異なります。フレームの間隔が開きすぎたときや目盛りが見えないときは「読取不可」と表示します。</p>
 <h3>録画を測る</h3>
 <p>「動画ファイル」で冒頭から信号が入った録画を選びます。先頭から指定秒数まで、最初の映像と音声トラックを解析します。4秒以上を推奨します。HEVC の MOV は必要に応じて内蔵のデコーダーを使うため、解析に時間がかかる場合があります。</p>
+<h3>タイムラインの見方</h3>
+<p>最新の測定から、検出ごとの映像と波形を確認できます。最初は中央値に最も近い検出を表示します。映像の「0」は緑、音声の開始はオレンジです。緑の破線は周囲の目盛りから推定した映像の「0」、紫の破線は音声の終了を示します。コマの下の数字は読み取った目盛りです。時間軸の単位は ms です。</p>
+<p>時間は左から右へ進みます。「ビープ全体」で開始と終了を確認し、「音の開始を拡大」で開始位置を確認できます。左右ドラッグまたは矢印キーで移動し「全体」で戻れます。波形は検出に使ったチャンネルの入力サンプルを表示し、音量に合わせて縦方向を拡大します。1 kHz のビープ音を特定した後、周囲のノイズと振幅に応じたしきい値で開始・終了位置を推定します。オレンジの破線はサンプル単位で判別できない場合の概算です。</p>
+<p>波形と小さな静止画はこのページのメモリだけに保持し、次の測定や入力の切り替え時に破棄します。履歴や CSV に波形・画像は含まれません。</p>
 <h3>結果の読み方</h3>
 <p>音の開始時刻から映像の「0」の時刻を引いた差の中央値です。プラスは音声の遅れ、マイナスは音声の先行です。ライブ測定では受け取った信号の差を表示します。キャプチャー機器に入る前のズレと、取り込み時に加わるズレは区別できません。「フレーム換算」は結果の表示単位だけを変えます。</p>
 <p>信号は約1秒周期のため、測れる範囲は約 ±500 ms です。範囲外のズレは別の周期と区別できません。緑のフレームが抜けた場合は赤いマーカーの位置から推定します。キャプチャーのフレーム間隔、ドライバーやブラウザの遅延により誤差が生じます。</p>
-<p>デモは音声を約83 ms 遅らせた模擬信号です。履歴はこのページを閉じるか再読み込みするまで残ります。</p>
+<p>デモは音声を3フレーム（約50 ms）遅らせた模擬信号です。履歴はこのページを閉じるか再読み込みするまで残ります。</p>
 <details><summary>動作環境とライセンス</summary><p>ライブ測定はデスクトップ版 Chrome / Edge 最新版を推奨。ブラウザにカメラ・マイクとして認識される機器が対象です。独自ドライバー専用の入力は録画ファイルから測定してください。</p><p>Mediabunny 1.66.8 © Vanilagy (MPL 2.0) · <a target="_blank" rel="noopener" href="https://www.npmjs.com/package/mediabunny/v/1.66.8">ソースコード</a></p><p>@hevcjs/core 1.9.3</p><pre>HEVC_LICENSE</pre><pre>LICENSE_TEXT</pre></details>
 </dialog>
 <dialog id="log"><div class="row"><h2>測定履歴と比較</h2><button class="close" aria-label="閉じる"><i data-i="close"></i></button></div><section id="comparePanel" hidden>

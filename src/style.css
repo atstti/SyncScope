@@ -31,7 +31,7 @@ i svg{width:18px;height:18px}
 #expand{margin-left:7px;color:#d9e1ed}
 #expand:hover{background:#2b3952}
 .screen{aspect-ratio:16/9;position:relative;display:grid;place-items:center;width:100%;background:#070c16;overflow:hidden}
-.screen>svg,canvas{width:100%;height:100%;position:absolute;inset:0}
+.screen>svg,.screen>canvas{width:100%;height:100%;position:absolute;inset:0}
 #idle,#liveTag{position:absolute;border:1px solid #ffffff38;background:#0b1125df;padding:11px 20px;gap:10px;border-radius:9px;font-weight:500;color:#fff;box-shadow:0 3px 14px #08102626;backdrop-filter:blur(8px)}
 #idle i svg{width:20px;height:20px}
 #liveTag{top:12px;left:12px;font-size:12px;padding:6px 10px}
@@ -239,3 +239,39 @@ h2{font-size:15px;gap:6px}
   #checkStats>div+div{border:0;border-top:1px solid #edf2fa}
   #checkStats b{font-size:15px;padding:4px 0}
 }
+#waveform{margin:18px 0;padding:18px 19px 15px;background:white;border:1px solid #dbe3f1;border-radius:15px;color:#17233b;line-height:1.5;min-width:0;box-shadow:0 3px 10px #21365508}
+.waveHeader,.waveReadout,.waveTools,.waveHeader h3,.wavePick,.waveKeys,.waveControls,.waveKeys span{display:flex;align-items:center;gap:8px}
+.waveHeader,.waveReadout,.waveTools{justify-content:space-between;flex-wrap:wrap}
+.waveHeader h3{font-size:16px;margin:0;color:#192745}
+.waveHeader h3 i{color:var(--blue)}
+.waveHeader h3 svg{width:22px;height:22px}
+#waveform button,.wavePick select{height:33px;font-size:13px;line-height:1.1;border:1px solid #dbe3f1;padding:5px 10px;border-radius:8px;color:#354c6d}
+#waveform button:disabled{opacity:.42}
+.wavePick .select{height:33px;width:196px}
+.wavePick select{font-size:13px;padding-right:29px;font-variant-numeric:tabular-nums}
+#waveform .wavePick button,#waveMore,#waveLess{width:33px;font:500 21px/1 Arial}
+.waveReadout{margin:14px 0 10px}
+#waveDiff{font-size:18px;font-weight:700;color:#1854da;font-variant-numeric:tabular-nums}
+#waveKind,#waveNote{color:#5a6f8d;font-size:12px}
+#waveKind{font-weight:600;white-space:pre;font-variant-numeric:tabular-nums}
+#wavePlot{display:block;width:100%;height:290px;background:#101b30;border-radius:10px;cursor:crosshair;touch-action:pan-y}
+#wavePlot:active{cursor:grabbing}
+.waveTools{margin-top:12px}
+.waveKeys{gap:16px;font-size:13px;font-weight:600}
+.waveKeys span:before{content:'';width:10px;height:10px;border-radius:3px;background:#ff9b36}
+.waveKeys #waveLegend:before{background:#12b797}
+#waveform #waveFocus{color:#2158dc;background:#eff4ff;border-color:#d8e4ff}
+#waveform #waveFocus:hover{background:#dfe9ff}
+#waveZoom{font-size:13px;font-weight:600;min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+#waveNote{margin-top:10px}
+@media(max-width:720px){
+#waveform{padding:12px;margin-inline:-10px}
+.waveHeader h3{font-size:15px}
+.wavePick{width:100%}.wavePick .select{flex:1;min-width:0}
+.waveControls{gap:4px;flex-wrap:wrap}
+#waveform .waveControls button{font-size:12px;padding:4px 7px}
+#waveDiff{font-size:15px}#waveKind{font-size:11px}
+#wavePlot{height:246px}
+}
+.waveKeys #endLegend:before{background:#bb82ef}
+#waveform #waveTone[aria-pressed=true]{background:#eaf1ff;color:#1854da;border-color:#b6caff}
